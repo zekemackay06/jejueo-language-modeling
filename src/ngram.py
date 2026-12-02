@@ -1,63 +1,85 @@
 from collections import defaultdict
 import numpy as np
-import scipy as sp
 
 
 class NGram():
-    def __init__(self, n: int):
-        self.n: int = n
+    def __init__(self, n, tokenizer):
+        self.n = n
+        self.tokenizer = tokenizer
+        self.n_gram_counts = [defaultdict(int) for i in range(self.n)]
+        self.context_counts = [defaultdict(int) for i in range(self.n)]
 
-    def train(self, data: list[int]):
-        self.counts: dict[int, dict[tuple, dict[int, int]]] = {}
-        for i in range(len(data)):
-            for j in range(min(self.n, len(data)-i)):
-                context: tuple[int] = tuple(data[i:i+j])
-                current = data[i+j]
-                if j not in self.counts:
-                    self.counts[j] = {}
-                if context not in self.counts[j]:
-                    self.counts[j][context] = {}
-                if current not in self.counts[j][context]:
-                    self.counts[j][context][current] = 0
-                self.counts[j][context][current] += 1
+    def train(self, text):
+        """
+        Given list of sentence strings, trains N-gram model.
 
-    def emit(self, context: list[int] = [], eos_token: int = 0, n_tokens: int = 0, temperature: float = 1):
-        emission: list[int] = context
-        emit: int = None
-        if n_tokens == 0:
-            while emit != eos_token:
-                emit = self.choice(emission, temperature)
-                emission.append(emit)
-        else:
-            for _ in range(n_tokens):
-                emit = self.choice(emission, temperature)
-                emission.append(emit)
-        return emission
+        Attributes created:
+        self.n_gram_counts: list[dict[tuple[int], int]], for each i, is a dict[tuple[int]] of the counts of each (i+1)-gram
+        self.context_counts: list[dict[tuple[int], int]], for each i, is the total number of times each i-gram occurs as context for an (i+1)-gram model
+        """
+        for sent in text:
+            sent_tk = self.tokenizer.encode(sent)
+            for tk_idx in range(len(sent_tk)):
+                for i in range(self.n):
+                    context_start_idx = max(0, tk_idx - i)
+                    self.n_gram_counts[i][tuple(
+                        sent_tk[context_start_idx:tk_idx+1])] += 1
+                    self.context_counts[i][tuple(
+                        sent_tk[context_start_idx:tk_idx])] += 1
 
-    def choice(self, context: list[int] = (), temperature: float = 1):
-        context = tuple()
-        if self.n > 1:
-            context = tuple(context[-self.n+1:])
-        context_grams = self.counts[len(context)][context]
-        tk_list: list[int] = []
-        p_list = np.zeros((len(context_grams)))
-        for i, (tk, ct) in enumerate(context_grams.items()):
-            tk_list.append(tk)
-            p_list[i] = ct
-        p_list = p_list / np.sum(p_list)
+    def prob(self, result):
+        """
+        Calculates probability of result given context.
+        """
+        return self.n_gram_counts[len(result) - 1][tuple(result)] / self.context_counts[len(result) - 1][tuple(result[:-1])]
 
-        target = np.random.uniform()
-        current_sum = 0
-        i = -1
-        while current_sum < target:
-            i += 1
-            current_sum += p_list[i]
-        print(tk_list[i], ' emitted')
-        return tk_list[i]
+    def perplexity(self, text):
+        """
+        Calculates model perplexity on data. 
+        """
+        log_ps = []
+        for sent in text:
+            sent_tk = self.tokenizer.encode(sent)
+            for tk_idx in range(len(sent_tk)):
+                context_start_idx = max(0, tk_idx - self.n + 1)
+                prob = self.prob(sent_tk[context_start_idx:tk_idx+1])
+                if prob == 0:
+                    return np.inf
+                log_ps.append(np.log(prob))
+        return np.exp(-np.mean(log_ps))
 
 
-if __name__ == '__main__':
-    data = [0, 1, 2, 4, 2, 5, 7, 4, 5, 3, 2, 1, 3, 4, 0, 1, 2, 3]
-    model = NGram(3)
-    model.train(data)
-    print(model.emit())
+class KSmoothed(NGram):
+    """
+    Implements N-Gram model with add-k smoothing.
+    add_k_coef: tuple[float] of length n. For each i, determines the smoothing coefficient for (i+1)-grams.
+    """
+
+    def __init__(self, n, tokenizer, add_k_coef=()):
+        super().__init__(n, tokenizer)
+        self.coef = add_k_coef
+
+    def prob(self, result):
+        num = self.n_gram_counts[len(
+            result)-1][tuple(result)] + self.coef[len(result)-1]
+        den = self.context_counts[len(result)-1][tuple(result[:-1])] + self.coef[len(
+            result)-1] * (self.tokenizer.vocab_len ** len(result))
+        return num / den
+
+
+class LinearInterpolated(NGram):
+    """
+    Implements N-Gram model with linear interpolation.
+    linear_interpolated_coef: tuple[float] of length n, sum = 1. For each i, determines the weight of the (i+1)-gram probability.
+    """
+
+    def __init__(self, n, tokenizer, linear_interpolated_coef=()):
+        super().__init__(n, tokenizer)
+        self.coef = linear_interpolated_coef
+
+    def prob(self, result):
+        prob_list = [0] * self.n
+        for i in range(len(result)-1):
+            # This might not work
+            prob_list[self.n-i-1] = super().prob(result[i:])
+        return np.dot(prob_list, self.coef)

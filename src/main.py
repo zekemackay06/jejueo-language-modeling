@@ -1,21 +1,12 @@
-import bpe
-import ngram
-import re
+from ngram import NGram, LinearInterpolated, KSmoothed
+from tokenizer import Tokenizer
 
 
 if __name__ == '__main__':
-    encoder = bpe.BPE()
-    encoder.download('./data/je_8000.json')
+    tokenizer = Tokenizer()
 
-    with open('./data/je.test', 'r', encoding='utf-8') as f:
-        str_source = f.read()
-    str_source = re.sub(r' ,', r',', str_source)
-    str_source = re.sub(r'\s*[.\n]\s*', r'.', str_source)
-    tk_source = encoder.encode(str_source)
+    with open('C:\\Users\\zekem\\OneDrive\\Documents\\jejueo-language-modeling\\src\\data\\je.train', 'r', encoding='utf-8') as f:
+        je_text = f.read()
 
-    model = ngram.NGram(2)
-    model.train(tk_source)
-
-    generated_text = model.emit([0], n_tokens=10)
-    decoded_generated_text = encoder.decode(generated_text)
-    print(decoded_generated_text)
+    tokenizer.train(je_text, vocab_max=8000)
+    tokenizer.upload('src/data/je_8000.json')
