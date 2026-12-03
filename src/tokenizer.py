@@ -1,7 +1,7 @@
 from collections import Counter
 from itertools import chain
 import json
-from time import time
+import pickle
 
 
 class Tokenizer():
@@ -43,7 +43,6 @@ class Tokenizer():
 
         # Iteratively merges most common pair until target vocabulary size is reached
         while self.vocab_size < vocab_max:
-            t_start = time()
             # Find most common pair, ignoring pairs including start/end token and first tokens ending in space
             pairs = list(zip(tk_text, tk_text[1:]))
             for (t_1, t_2), _ in Counter(pairs).most_common():
@@ -63,7 +62,6 @@ class Tokenizer():
                     tk_text.pop(i+1)
                 i += 1
             self.vocab_size += 1
-            print(self.vocab_size - 1976, round(time() - t_start))
 
     def encode(self, text):
         """
@@ -83,31 +81,20 @@ class Tokenizer():
                 tk_text.append(self.je_to_tk[je_text_chain[start_idx:]])
                 return tk_text
 
-            # Behavior when unknown token is reached
-            if je_text_chain[start_idx] not in self.je_to_tk:
-                tk_text.append(0)
-
             # Updates end_idx until token is too long
             while je_text_chain[start_idx:end_idx+1] in self.je_to_tk:
                 end_idx += 1
 
-            # Adds token to tokenized text list
-            tk_text.append(self.je_to_tk[je_text_chain[start_idx:end_idx]])
+            if je_text_chain[start_idx] not in self.je_to_tk:
+                # Behavior when unknown token is read
+                tk_text.append(0)
+            else:
+                # Adds token to tokenized text list
+                tk_text.append(self.je_to_tk[je_text_chain[start_idx:end_idx]])
             start_idx = end_idx
-        return tk_text
 
     def decode(self, tk_text):
         """
         Returns text from list of tokens
         """
         return "".join(map(lambda x: self.tk_to_je[x], tk_text))
-
-    def download(self, path):
-        with open(path, 'r') as f:
-            self.tk_to_je = json.load(f)
-        self.vocab_size = len(self.tk_to_je)
-        self.je_to_tk = {je: tk for tk, je in self.tk_to_je.items()}
-
-    def upload(self, path):
-        with open(path, 'w') as f:
-            json.dump(self.tk_to_je, f)

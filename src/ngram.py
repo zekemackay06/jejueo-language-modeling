@@ -1,4 +1,5 @@
 from collections import defaultdict
+import json
 import numpy as np
 
 
@@ -49,15 +50,21 @@ class NGram():
         return np.exp(-np.mean(log_ps))
 
 
-class KSmoothed(NGram):
+class CoefficientModel(NGram):
+    """
+    Parent class of both types of coefficient models.
+    """
+
+    def __init__(self, n, tokenizer, coef=()):
+        super().__init__(n, tokenizer)
+        self.coef = coef
+
+
+class KSmoothed(CoefficientModel):
     """
     Implements N-Gram model with add-k smoothing.
     add_k_coef: tuple[float] of length n. For each i, determines the smoothing coefficient for (i+1)-grams.
     """
-
-    def __init__(self, n, tokenizer, add_k_coef=()):
-        super().__init__(n, tokenizer)
-        self.coef = add_k_coef
 
     def prob(self, result):
         num = self.n_gram_counts[len(
@@ -67,15 +74,11 @@ class KSmoothed(NGram):
         return num / den
 
 
-class LinearInterpolated(NGram):
+class LinearInterpolated(CoefficientModel):
     """
     Implements N-Gram model with linear interpolation.
     linear_interpolated_coef: tuple[float] of length n, sum = 1. For each i, determines the weight of the (i+1)-gram probability.
     """
-
-    def __init__(self, n, tokenizer, linear_interpolated_coef=()):
-        super().__init__(n, tokenizer)
-        self.coef = linear_interpolated_coef
 
     def prob(self, result):
         prob_list = [0] * self.n
