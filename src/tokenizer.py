@@ -1,7 +1,5 @@
 from collections import Counter
 from itertools import chain
-import json
-import pickle
 
 
 class Tokenizer():
@@ -13,29 +11,29 @@ class Tokenizer():
         self.vocab_size = 3
         self.je_to_tk = {
             '@': 0,
-            '\\': 1,
-            '/': 2
+            '[': 1,
+            ']': 2
         }
         self.tk_to_je = {
             0: '@',
-            1: '\\',
-            2: '/'
+            1: '[',
+            2: ']'
         }
 
     def train(self, text, vocab_max):
         """
         Creates token vocabulary from text.
-        Appends \\ (Start of text) and / (End of text) tokens to each line (these characters do not appear otherwise in data).
+        Appends [ (Start of text) and ] (End of text) tokens to each line (these characters do not appear otherwise in data).
         @ is a special token for characters not seen in training data
         """
         # Ready text for tokenization
-        je_text = ['\\' + i + '/' for i in text.splitlines()]
+        je_text = ['[' + i + ']' for i in text.splitlines()]
         je_text_chain = ''.join(chain(*je_text))
 
         # Initial set of tokens: each individual character in text
         chars = set(je_text_chain)
         for i in chars:
-            if i not in {'/', '\\'}:
+            if i not in {'[', ']'}:
                 self.tk_to_je[self.vocab_size] = i
                 self.je_to_tk[i] = self.vocab_size
                 self.vocab_size += 1
@@ -63,38 +61,40 @@ class Tokenizer():
                 i += 1
             self.vocab_size += 1
 
-    def encode(self, text):
+    def encode(self, je_text):
         """
         Returns list of tokens from text
         """
-        je_text = ['\\' + i + '/' for i in text.splitlines()]
-        je_text_chain = ''.join(list(chain(*je_text)))
 
-        tk_text = []
+        tk_text = [1]
         start_idx = 0
         end_idx = 0
-        while True:
+        end_flag = False
+        while not end_flag:
             end_idx += 1
-
-            # Behavior when end of string is reached
-            if end_idx >= len(je_text_chain):
-                tk_text.append(self.je_to_tk[je_text_chain[start_idx:]])
-                return tk_text
-
-            # Updates end_idx until token is too long
-            while je_text_chain[start_idx:end_idx+1] in self.je_to_tk:
-                end_idx += 1
-
-            if je_text_chain[start_idx] not in self.je_to_tk:
-                # Behavior when unknown token is read
+            # Behavior when unknown token is read
+            if je_text[start_idx] not in self.je_to_tk:
                 tk_text.append(0)
             else:
-                # Adds token to tokenized text list
-                tk_text.append(self.je_to_tk[je_text_chain[start_idx:end_idx]])
+                # Continues to lengthen token until either end of string or token is too long
+                while end_idx < len(je_text) and je_text[start_idx:end_idx+1] in self.je_to_tk:
+                    end_idx += 1
+                tk_text.append(self.je_to_tk[je_text[start_idx:end_idx]])
+                if end_idx == len(je_text):
+                    end_flag = True
+                    break
+            # print(line, tk_text, start_idx, end_idx)
             start_idx = end_idx
+        tk_text.append(2)
+        return tk_text
 
     def decode(self, tk_text):
         """
-        Returns text from list of tokens
+        Returns text from sentence (list of tokens)
         """
-        return "".join(map(lambda x: self.tk_to_je[x], tk_text))
+        je_text = ""
+        for tk in tk_text:
+            if tk not in {1, 2}:
+                je_text += self.tk_to_je[tk]
+
+        return je_text

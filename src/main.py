@@ -20,12 +20,26 @@ if __name__ == '__main__':
         with open(os.path.join('models', 'je_8000.pkl'), 'rb') as f:
             tokenizer = pickle.load(f)
     else:
+        print('Training tokenizer')
         tokenizer = Tokenizer()
         tokenizer.train(train, vocab_max=8000)
         tokenizer.upload(os.path.join('models', 'je_8000.json'))
 
-    base_model = NGram(1, tokenizer)
-    base_model.train(train)
-    with open(os.path.join('models', 'unigram.pkl'), 'wb') as f:
-        pickle.dump(base_model, f)
-    print(base_model.perplexity(dev))
+    # Build n-gram models, n=1 to n=5
+
+    models = [None] * 5
+    for n in range(1, 6):
+        if os.path.exists(os.path.join('modelsf', f'{n}gram.pkl')):
+            print(f'Importing {n}-gram model')
+            with open(os.path.join('models', f'{n}gram.pkl'), 'rb') as f:
+                models[n-1] = pickle.load(f)
+        else:
+            print(f'Building {n}-gram model')
+            coefs = [10 ** -i for i in range(n)]
+            models[n-1] = KSmoothed(n, tokenizer, coefs)
+            models[n-1].train(train)
+            with open(os.path.join('models', f'{n}gram.pkl'), 'wb') as f:
+                pickle.dump(models[n-1], f)
+
+    for n, model in enumerate(models, 1):
+        print(f"{n}-gram model perplexity on dev set: {model.perplexity(dev)}")

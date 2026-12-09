@@ -1,5 +1,4 @@
 from collections import defaultdict
-import json
 import numpy as np
 
 
@@ -18,9 +17,11 @@ class NGram():
         self.n_gram_counts: list[dict[tuple[int], int]], for each i, is a dict[tuple[int]] of the counts of each (i+1)-gram
         self.context_counts: list[dict[tuple[int], int]], for each i, is the total number of times each i-gram occurs as context for an (i+1)-gram model
         """
-        for sent in text:
+        text_split = text.splitlines()
+
+        for sent in text_split:
             sent_tk = self.tokenizer.encode(sent)
-            for tk_idx in range(len(sent_tk)):
+            for tk_idx in range(1, len(sent_tk)):
                 for i in range(self.n):
                     context_start_idx = max(0, tk_idx - i)
                     self.n_gram_counts[i][tuple(
@@ -38,12 +39,15 @@ class NGram():
         """
         Calculates model perplexity on data. 
         """
+
         log_ps = []
-        for sent in text:
+        for sent in text.splitlines():
             sent_tk = self.tokenizer.encode(sent)
-            for tk_idx in range(len(sent_tk)):
+            for tk_idx in range(len(sent_tk)-1):
                 context_start_idx = max(0, tk_idx - self.n + 1)
                 prob = self.prob(sent_tk[context_start_idx:tk_idx+1])
+                # print(f"{prob:.8f}, '{self.tokenizer.decode(
+                #     sent_tk[context_start_idx:tk_idx+1])}'")
                 if prob == 0:
                     return np.inf
                 log_ps.append(np.log(prob))
@@ -70,7 +74,7 @@ class KSmoothed(CoefficientModel):
         num = self.n_gram_counts[len(
             result)-1][tuple(result)] + self.coef[len(result)-1]
         den = self.context_counts[len(result)-1][tuple(result[:-1])] + self.coef[len(
-            result)-1] * (self.tokenizer.vocab_len ** len(result))
+            result)-1] * (self.tokenizer.vocab_size ** len(result))
         return num / den
 
 
