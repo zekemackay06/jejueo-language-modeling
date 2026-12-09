@@ -50,8 +50,8 @@ class NGram():
                 #     sent_tk[context_start_idx:tk_idx+1])}'")
                 if prob == 0:
                     return np.inf
-                log_ps.append(np.log(prob))
-        return np.exp(-np.mean(log_ps))
+                log_ps.append(prob)
+        return np.exp(-np.mean(np.log(log_ps)))
 
 
 class CoefficientModel(NGram):
