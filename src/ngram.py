@@ -2,12 +2,25 @@ from collections import defaultdict
 import numpy as np
 
 
-class NGram():
-    def __init__(self, n, tokenizer):
+class NGram:
+    def __init__(
+        self, n, tokenizer, smoothing_coef=[], interpolation_coef=[], witten_bell=False
+    ):
         self.n = n
         self.tokenizer = tokenizer
         self.n_gram_counts = [defaultdict(int) for i in range(self.n)]
         self.context_counts = [defaultdict(int) for i in range(self.n)]
+        if smoothing_coef:
+            self.smoothing_coef = smoothing_coef
+        else:
+            self.smoothing_coef = [1] + [0] * (self.n - 1)
+        if interpolation_coef:
+            self.interpolation_coef = interpolation_coef
+        else:
+            self.interpolation_coef = [0] * self.n
+        self.witten_bell = witten_bell
+        if self.witten_bell:
+            self.bell_t = {}
 
     def train(self, text):
         """
@@ -24,69 +37,81 @@ class NGram():
             for tk_idx in range(1, len(sent_tk)):
                 for i in range(self.n):
                     context_start_idx = max(0, tk_idx - i)
-                    self.n_gram_counts[i][tuple(
-                        sent_tk[context_start_idx:tk_idx+1])] += 1
-                    self.context_counts[i][tuple(
-                        sent_tk[context_start_idx:tk_idx])] += 1
+                    self.n_gram_counts[i][
+                        tuple(sent_tk[context_start_idx : tk_idx + 1])
+                    ] += 1
+                    self.context_counts[i][
+                        tuple(sent_tk[context_start_idx:tk_idx])
+                    ] += 1
 
     def prob(self, result):
         """
         Calculates probability of result given context.
         """
-        return self.n_gram_counts[len(result) - 1][tuple(result)] / self.context_counts[len(result) - 1][tuple(result[:-1])]
+        if self.witten_bell:
+            if tuple(result[:-1]) in self.bell_t:
+                t = self.bell_t[tuple(result[:-1])]
+            else:
+                t = len(
+                    [
+                        n_gram
+                        for n_gram in self.n_gram_counts[len(result) - 1]
+                        if n_gram[:-1] == tuple(result[:-1])
+                    ]
+                )
+                self.bell_t[tuple(result[:-1])] = t
+            n = self.context_counts[len(result) - 1][tuple(result[:-1])]
+            smoothing = n / (n + t)
+            if tuple(result) in self.n_gram_counts[len(result) - 1]:
+                return self.n_gram_counts[len(result) - 1][tuple(result)] * smoothing
+            else:
+                return t * smoothing / (self.tokenizer.vocab_size - t)
+        # Models where interpolation is not used
+        elif set(self.interpolation_coef) == {0}:
+            return self.smooth_prob(result)
+        # Models where interpolation is used
+        else:
+            prob_total = 0
+            for n, coef in enumerate(self.interpolation_coef, 1):
+                if coef > 0:
+                    prob_total += self.smooth_prob(result[-n:]) * coef
+            return prob_total
+
+    def smooth_prob(self, result):
+        """
+        Sub-method of prob
+        """
+        # print(
+        #     result,
+        #     self.n_gram_counts[len(result) - 1][tuple(result)],
+        #     self.context_counts[len(result) - 1][tuple(result[:-1])],
+        # )
+        num = (
+            self.n_gram_counts[len(result) - 1][tuple(result)]
+            + self.smoothing_coef[len(result) - 1]
+        )
+        den = self.context_counts[len(result) - 1][
+            tuple(result[:-1])
+        ] + self.smoothing_coef[len(result) - 1] * (self.tokenizer.vocab_size)
+        return num / den
 
     def perplexity(self, text):
         """
-        Calculates model perplexity on data. 
+        Calculates model perplexity on data.
         """
-
+        self.bell_t = {}
         log_ps = []
         for sent in text.splitlines():
             sent_tk = self.tokenizer.encode(sent)
-            for tk_idx in range(len(sent_tk)-1):
+            for tk_idx in range(1, len(sent_tk) - 1):
                 context_start_idx = max(0, tk_idx - self.n + 1)
-                prob = self.prob(sent_tk[context_start_idx:tk_idx+1])
-                # print(f"{prob:.8f}, '{self.tokenizer.decode(
-                #     sent_tk[context_start_idx:tk_idx+1])}'")
+                prob = self.prob(sent_tk[context_start_idx : tk_idx + 1])
+                # print(
+                #     f"{prob:.8f}, '{
+                #         self.tokenizer.decode(sent_tk[context_start_idx : tk_idx + 1])
+                #     }'"
+                # )
                 if prob == 0:
                     return np.inf
                 log_ps.append(prob)
         return np.exp(-np.mean(np.log(log_ps)))
-
-
-class CoefficientModel(NGram):
-    """
-    Parent class of both types of coefficient models.
-    """
-
-    def __init__(self, n, tokenizer, coef=()):
-        super().__init__(n, tokenizer)
-        self.coef = coef
-
-
-class KSmoothed(CoefficientModel):
-    """
-    Implements N-Gram model with add-k smoothing.
-    add_k_coef: tuple[float] of length n. For each i, determines the smoothing coefficient for (i+1)-grams.
-    """
-
-    def prob(self, result):
-        num = self.n_gram_counts[len(
-            result)-1][tuple(result)] + self.coef[len(result)-1]
-        den = self.context_counts[len(result)-1][tuple(result[:-1])] + self.coef[len(
-            result)-1] * (self.tokenizer.vocab_size ** len(result))
-        return num / den
-
-
-class LinearInterpolated(CoefficientModel):
-    """
-    Implements N-Gram model with linear interpolation.
-    linear_interpolated_coef: tuple[float] of length n, sum = 1. For each i, determines the weight of the (i+1)-gram probability.
-    """
-
-    def prob(self, result):
-        prob_list = [0] * self.n
-        for i in range(len(result)-1):
-            # This might not work
-            prob_list[self.n-i-1] = super().prob(result[i:])
-        return np.dot(prob_list, self.coef)

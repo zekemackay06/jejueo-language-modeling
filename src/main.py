@@ -1,77 +1,92 @@
-from ngram import NGram, LinearInterpolated, KSmoothed
-from tokenizer import Tokenizer
-import numpy as np
 import os
 import pickle
+from os import path
 
-if __name__ == '__main__':
-    os.chdir('src')
+import pandas as pd
+import numpy as np
 
-    # TODO - Run helper to create datasets
+import load_data
+from ngram import NGram
+from tokenizer import Tokenizer, WordTokenizer, WordTokenizerRare
 
-    with open(os.path.join('data', 'je.train'), 'r', encoding='utf-8') as f:
-        train = f.read()
-    with open(os.path.join('data', 'je.dev'), 'r', encoding='utf-8') as f:
-        dev = f.read()
-
-    # Run tokenizer or upload from file path.
-    # Note: training full tokenizer takes about 5 hours (on my PC, maybe faster on better hardware)
-
-    if os.path.exists(os.path.join('models', 'je_8000.pkl')):
-        with open(os.path.join('models', 'je_8000.pkl'), 'rb') as f:
-            tokenizer = pickle.load(f)
-    else:
-        print('Training tokenizer')
-        tokenizer = Tokenizer()
-        tokenizer.train(train, vocab_max=8000)
-        tokenizer.upload(os.path.join('models', 'je_8000.json'))
+if __name__ == "__main__":
+    train, test, dev = load_data.load()
 
     """
-    Building/importing n-gram models from n=1-5
+    Runs tokenizer or imports from file je_8000.pkl.
+    so a completed tokenizer is included in the repository.
+    """
+
+    # if path.exists(path.join("models", "je_8000.pkl")):
+    #     with open(path.join("models", "je_8000.pkl"), "rb") as f:
+    #         tokenizer = pickle.load(f)
+    # else:
+    #     print("Training tokenizer")
+    #     tokenizer = Tokenizer()
+    #     tokenizer.train(train, vocab_max=8000)
+    #     tokenizer.upload(path.join("models", "je_8000.json"))
+
+    tokenizer = WordTokenizerRare()
+    tokenizer.train(train)
+
+    """
+    Building/importing n-gram models from n=1-3
     """
     models = [None] * 5
     for n in range(1, 6):
-        if os.path.exists(os.path.join('models', f'{n}gram.pkl')):
-            print(f'Importing {n}-gram model')
-            with open(os.path.join('models', f'{n}gram.pkl'), 'rb') as f:
-                models[n-1] = pickle.load(f)
+        if path.exists(path.join("modelsj", f"{n}gram.pkl")):
+            print(f"Importing {n}-gram model")
+            with open(path.join("models", f"{n}gram.pkl"), "rb") as f:
+                models[n - 1] = pickle.load(f)
         else:
-            print(f'Building {n}-gram model')
-            coefs = [0 for i in range(n)]
-            models[n-1] = KSmoothed(n, tokenizer, coefs)
-            models[n-1].train(train)
-            with open(os.path.join('models', f'{n}gram.pkl'), 'wb') as f:
-                pickle.dump(models[n-1], f)
+            print(f"Building {n}-gram model")
+            models[n - 1] = NGram(n, tokenizer)
+            models[n - 1].train(train)
+            with open(path.join("models", f"{n}gram.pkl"), "wb") as f:
+                pickle.dump(models[n - 1], f)
 
     """
     Calculating the best combination of smoothing coefficients for n-gram models.
     Models use backoff by default, so coef[n] is the coefficient for calculating n-gram probability
-    For each n-gram, optimal coefficients appear to be proportional to vocabulary size ^ n
     """
-    coef_opts = [100 ** -i for i in range(-2, 3)]
+    coef_opts = [10**i for i in range(-8, 1)]
+    smoothed_model_pps = {}
+    optimal_coefs = []
     for n, model in enumerate(models, 1):
         model_best_coef = (None, np.inf)
-        for i in range(len(coef_opts) ** n):
-            coef_assignment = np.base_repr(i, len(coef_opts))
-            coef_assignment = "0" * \
-                (n - len(coef_assignment)) + coef_assignment
-            model.coef = [coef_opts[
-                int(assign)] / (model.tokenizer.vocab_size ** idx) for idx, assign in enumerate(coef_assignment)]
-            print(model.coef)
+        for c in coef_opts:
+            model.smoothing_coef = optimal_coefs + [c]
+            # print(model.coef)
             pp = model.perplexity(dev)
-            if not model_best_coef[0] or pp <= model_best_coef[1]:
-                model_best_coef = (model.coef, pp)
-        print(
-            f"{n}-gram model perplexity on dev set: {model_best_coef[1]:.3f} with coefficients {model_best_coef[0]}")
+            smoothed_model_pps[tuple(model.smoothing_coef)] = pp
+            print(model.smoothing_coef, pp)
+            if pp < model_best_coef[1]:
+                model_best_coef = (c, pp)
+        optimal_coefs.append(model_best_coef[0])
+
+    if not path.exists("results"):
+        os.mkdir("results")
+    with open(path.join("results", "smoothed_models_wt.pkl"), "wb") as f:
+        pickle.dump(smoothed_model_pps, f)
+
+    # witten_bell_model_pps = []
+    # for n, model in enumerate(models, 1):
+    #     if n == 1:
+    #         continue
+    #     model.witten_bell = True
+    #     pp = model.perplexity(dev)
+    #     print(n, pp)
+    #     witten_bell_model_pps.append(pp)
+    #     model.witten_bell = False
 
     """
     Calculating the best partition for linear interpolation
     """
-    coef_opts = [i / 10 for i in range(1, 10)]
-    bigram_interpolated_model = LinearInterpolated(2, tokenizer)
-    bigram_interpolated_model.n_gram_counts = models[1].n_gram_counts
-    bigram_interpolated_model.context_counts = models[1].context_counts
+    # coef_opts = [i / 10 for i in range(1, 10)]
+    # bigram_interpolated_model = LinearInterpolated(2, tokenizer)
+    # bigram_interpolated_model.n_gram_counts = models[1].n_gram_counts
+    # bigram_interpolated_model.context_counts = models[1].context_counts
 
-    for i in range(9):
-        bigram_interpolated_model.coef = ((i / 10) + 0.1, 0.9 - (i / 10))
-        print(i, bigram_interpolated_model.perplexity(dev))
+    # for i in range(9):
+    #     bigram_interpolated_model.coef = ((i / 10) + 0.1, 0.9 - (i / 10))
+    #     print(i, bigram_interpolated_model.perplexity(dev))
