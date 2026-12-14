@@ -16,7 +16,7 @@
   authors: "Zeke Mackay",
 )
 
-#slide(title: "Project Introduction")[
+#slide(title: "Language Introduction")[
   #grid(
     columns: (1fr, 1fr),
     gutter: 12pt
@@ -24,14 +24,18 @@
     [
   - Closely related to Korean, minority language in South Korea
   - Critically endangered, with 5,000 native speakers
-  - Goal: Create accurate N-Gram language models
-    - Evaluate various () methods for non-English language models
     ]    ,
     [
       #image("img/Jeju_Province_in_South_Korea.svg")
     ]
   )
   
+]
+
+#slide(title: "Project Goals")[
+  - Create multipurpose language modeling scripts
+  - Apply models to Jejueo text
+  - Evaluate efficacy of LM tuning techniques on non-English text
 ]
 
 #slide(title: "Tokenization")[
@@ -56,8 +60,9 @@
     gutter: 12pt
     ,
     [
-    - aka Add-K smoothing
     - Very small coefficients, especially for larger models
+    - Results from sparse data for large n-grams
+
     ]    ,
     [
       #image("../src/plots/smoothing_plot.png")

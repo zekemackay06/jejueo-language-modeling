@@ -42,6 +42,8 @@ class NGram:
                     self.context_counts[i][
                         tuple(sent_tk[context_start_idx:tk_idx])
                     ] += 1
+                    # 'Bell prior' is the number of distinct next tokens from a certain context
+                    # It's used in Witten-Bell Discounting and it is fastest to compute during training
                     self.bell_prior[tuple(sent_tk[context_start_idx:tk_idx])].add(
                         sent_tk[tk_idx]
                     )
@@ -51,6 +53,15 @@ class NGram:
         Calculates probability of result given context.
         """
         if self.witten_bell:
+            """
+            Witten-Bell Discounting calculation
+            t = number of distinct next tokens observed from a certain context
+            n = count of instances of context
+            z = number of unseen next tokens from context
+            c = count of instances of result given context
+            p = c / (n + t) {c > 0}
+            p = t / z(n + t) {c = 0}
+            """
             t = len(self.bell_prior[tuple(result[:-1])])
             n = self.context_counts[len(result) - 1][tuple(result[:-1])]
             if self.n_gram_counts[len(result) - 1][tuple(result)] > 0:
@@ -75,7 +86,7 @@ class NGram:
 
     def smooth_prob(self, result):
         """
-        Sub-method of prob for smoothed models
+        Sub-method of prob for smoothed models. Uses add-k smoothign
         """
         # print(
         #     result,

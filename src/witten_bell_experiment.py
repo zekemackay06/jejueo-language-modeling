@@ -11,8 +11,7 @@ if __name__ == "__main__":
     MAX_N = 5
     SMOOTHING_COEFS = [0.1, 0.01, 0.001, 0.001, 0.001]
 
-    os.chdir("src")
-
+    # Loading data and building models
     print("Loading data")
     train, test, dev = load_data.load()
 
@@ -25,6 +24,7 @@ if __name__ == "__main__":
         models[n - 1] = NGram(n, tokenizer)
         models[n - 1].train(train)
 
+    # Testing base smoothed model and Witten-Bell model
     perplexities = []
     for n, model in enumerate(models, 1):
         print(f"Testing {n}-gram base model")
@@ -35,6 +35,7 @@ if __name__ == "__main__":
         pp_1 = model.perplexity(dev)
         perplexities.append([pp_0, pp_1])
 
+    # Outputting to file
     if not path.exists("results"):
         os.mkdir("results")
 

@@ -36,11 +36,16 @@ From 2014-2018, the Center for Jeju Studies interviewed native Jejueo speakers, 
 
 = Problem
 
-This project implements N-Gram models of Jejueo text. It runs five experiments of N-Gram language model specifications to improve language model performance in Jejueo. Performance is measured by the perplexity metric as is standard for language modeling tasks. No performance-based evaluations were done on the data due to a lack of available resources (e.g. machine translation, question-answer datasets) and the simplicity of N-Gram models.
+This project implements N-Gram language models in Jejueo for n=1-5, and then implements several language modeling tuning techniques to test their effect on model performance. There are several goals of this modeling:
+- Create scripts that can build multipurpose language models.
+- Apply these models to Jejueo text. These may be used as statistical tools for computational analysis of the language and/or function in simple language modeling tasks (e.g. as a segment of a speech transcriber or spell-checker).
+-  Investigate the efficacies of various language model tuning techniques on a language that is orthographically, morphologically, and syntactically dissimilar from English.
 
 = Results
 
 All models were trained on the train split of JIT (160,000 sentences). Perplexity evaluations and parameter fine-tuning were done on the dev split (5,000 sentences). 
+
+All evaluation is done using the perplexity metric, where a lower score indicates a better model. As these models are so simplistic, and Jejueo lacks LM tuning datasets (e.g. of question/answer pairs), no better metric can be used to evaluate the data.
 
 == Context Sizes
 
@@ -76,7 +81,7 @@ Notably, this implementation of BPE handles unseen tokens poorly, since its base
 
 == Laplace Smoothing Coefficients
 
-Laplace (or add-k) smoothing is a method which assigns a low, non-zero probability to unseen tokens in the dataset. It estimates that each unseen n-gram appears k times. This experiment tests for the most effective value of k, ranging from 10^-8 to 10. The following is the most effective smoothing coefficient for each n-gram model:
+Laplace (or add-k) smoothing is a method which assigns a low, non-zero probability to unseen tokens in the dataset. It estimates that each unseen n-gram appears k times. This experiment tests for the most effective value of k, ranging from 10^-8 to 1. The following is the most effective smoothing coefficient for each n-gram model:
 
 #figure(
   table(

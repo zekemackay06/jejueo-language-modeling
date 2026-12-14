@@ -1,7 +1,6 @@
 from collections import Counter
 from itertools import chain
 from os import path
-import os
 import pickle
 
 import load_data
@@ -152,7 +151,7 @@ class Tokenizer(BPETokenizer):
 
 
 if __name__ == "__main__":
-    os.chdir("src")
+    # Builds BPE model when run
     train, dev, test = load_data.load()
     tokenizer = BPETokenizer()
     tokenizer.train(train, 8000)
