@@ -3,4 +3,4 @@ data
 results
 *.pdf
 **/__pycache__/
-**/*gram.pkl
+plots
