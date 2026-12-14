@@ -1,5 +1,9 @@
 import numpy as np
+from os import path
+import pickle
+
 from ngram import NGram
+import load_data
 
 
 def smoothing_test(model, dataset, prev_coefs, coef_opts=[10**i for i in range(-8, 1)]):
@@ -20,6 +24,7 @@ def full_smoothing_test(
 ):
     models = [None] * max_n
     for n in range(1, max_n + 1):
+        print(f"Building {n}-gram model")
         models[n - 1] = NGram(n, tokenizer)
         models[n - 1].train(train)
 
@@ -27,6 +32,7 @@ def full_smoothing_test(
     opt_pps = []
     pps = {}
     for n, model in enumerate(models, 1):
+        print(f"Testing smoothing coefficients on {n}-gram model")
         (coef, perplexity), model_pps = smoothing_test(
             model, dev, prev_coefs, coef_opts
         )
@@ -37,4 +43,23 @@ def full_smoothing_test(
 
 
 if __name__ == "__main__":
-    pass
+    print("--- Laplace smoothing testing ---")
+    print("Loading data")
+    train, dev, test = load_data.load()
+    MAX_N = 5
+    with open(path.join("models", "je_8000.pkl"), "rb") as f:
+        tokenizer = pickle.load(f)
+    _, pps = full_smoothing_test(tokenizer, train, dev, MAX_N)
+    with open(path.join("results", "smoothing_results.csv"), "w") as f:
+        title_row = ""
+        for i in range(1, MAX_N + 1):
+            title_row += f"{i}gram_coef,"
+        f.write(title_row + "perplexity\n")
+        for coef, pp in pps.items():
+            row = ""
+            for i in coef:
+                row += f"{i},"
+            for _ in range(MAX_N - len(coef)):
+                row += "0,"
+            row += f"{pp:.2f}\n"
+            f.write(row)
