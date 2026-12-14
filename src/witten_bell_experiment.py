@@ -1,4 +1,5 @@
 from os import path
+import os
 import pickle
 
 from ngram import NGram
@@ -31,6 +32,9 @@ if __name__ == "__main__":
         model.witten_bell = True
         pp_1 = model.perplexity(dev)
         perplexities.append([pp_0, pp_1])
+
+    if not path.exists("results"):
+        os.mkdir("results")
 
     with open(path.join("results", "witten_bell_results.csv"), "w") as f:
         f.write("Model,Base,Witten-Bell\n")

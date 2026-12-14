@@ -1,5 +1,9 @@
 from collections import Counter
 from itertools import chain
+from os import path
+import pickle
+
+import load_data
 
 
 class BPETokenizer:
@@ -144,3 +148,11 @@ class Tokenizer(BPETokenizer):
     """
 
     pass
+
+
+if __name__ == "__main__":
+    train, dev, test = load_data.load()
+    tokenizer = BPETokenizer()
+    tokenizer.train(train, 8000)
+    with open(path.join("models", "je_8000.pkl"), "wb") as f:
+        pickle.dump(tokenizer, f)

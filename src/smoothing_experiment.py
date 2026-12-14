@@ -1,5 +1,6 @@
 import numpy as np
 from os import path
+import os
 import pickle
 
 from ngram import NGram
@@ -73,6 +74,9 @@ if __name__ == "__main__":
                 row += "0,"
             row += f"{pp:.2f}\n"
             f.write(row)
+
+    if not path.exists("results"):
+        os.mkdir("results")
 
     with open(path.join("results", "smoothing_results_scatter.csv"), "w") as f:
         f.write("n,coef,perplexity\n")

@@ -113,7 +113,7 @@ Coefficient options were limited to multiples of 0.1, as using more specific opt
 
 == Witten-Bell Discounting
 
-Witten-Bell Discounting is a method similar to Laplace Smoothing to address the issue of sparsity in large n-grams. To avoid the problem of assigning too much probability mass to unseen tokens, it estimates the total probability mass of all unseen tokens, and estimates the probability of each unseen token as an equal portion of that mass. 
+Witten-Bell Discounting is a method similar to Laplace Smoothing to address the issue of sparsity in large n-grams. To avoid the problem of assigning too much probability mass to unseen tokens, it estimates the total probability mass of all unseen tokens, and estimates the probability of each unseen token as an equal portion of that mass. #cite("witten1991zero")
 
 #figure(
   table(

@@ -1,4 +1,5 @@
 from os import path
+import os
 import pickle
 
 import load_data
@@ -28,6 +29,9 @@ if __name__ == "__main__":
             tokenizer.train(train)
         opt_pp, _ = full_smoothing_test(tokenizer, train, dev, MAX_N)
         results.append(opt_pp)
+
+    if not path.exists("results"):
+        os.mkdir("results")
 
     with open(path.join("results", "tokenizer_results.csv"), "w") as f:
         f.write("model,bpe,word,rareword\n")

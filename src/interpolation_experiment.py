@@ -1,6 +1,7 @@
 import numpy as np
 import pickle
 from os import path
+import os
 
 from ngram import NGram
 import load_data
@@ -36,6 +37,9 @@ if __name__ == "__main__":
         model.interpolation_coef = coefs
         pp = model.perplexity(dev)
         coef_results[tuple(coefs)] = pp
+
+    if not path.exists("results"):
+        os.mkdir("results")
 
     with open(path.join("results", "interpolation_results.csv"), "w") as f:
         title_row = ""

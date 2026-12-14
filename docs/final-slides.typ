@@ -49,3 +49,61 @@
     ]
   )
 ]
+
+#slide(title: "Laplace Smoothing")[
+    #grid(
+    columns: (1fr, 1fr),
+    gutter: 12pt
+    ,
+    [
+    - aka Add-K smoothing
+    - Very small coefficients, especially for larger models
+    ]    ,
+    [
+      #image("../src/plots/smoothing_plot.png")
+    ]
+  )
+]
+
+#slide(title: "Linear Interpolation")[
+      #grid(
+    columns: (1fr, 1fr),
+    gutter: 12pt
+    ,
+    [
+    - Assigns some weight to unigram, bigram, etc probabilities
+    - High-performance models weight bigram probability highest
+    - Best model includes trigram probability, but not 4-gram
+    ]    ,
+    [
+      #image("../src/plots/tokenizer_plot.png")
+    ]
+  )
+]
+
+#slide(title: "Witten-Bell Discounting")[
+     #grid(
+    columns: (1fr, 1fr),
+    gutter: 12pt
+    ,
+    [
+      - Caps the amount of probability weight assigned to all unseen tokens
+      - Improves performance, especially on larger n-grams
+    ]    ,
+    [
+      #image("../src/plots/wb_plot.png")
+    ]
+  )
+]
+
+#slide(title: "Context Sizes")[
+  - Bigram models have the best performance overall
+  - After n=2, increasingly larger models have substantially worse performance
+  - Quirk of dataset: Many sentences are very few tokens long. 
+  - Bigram perplexity may be artificially inflated, as "." followed by \</s\> is extremely common
+]
+
+#slide(title: "Future Direction")[
+  - More optimization of N-Gram models
+  - More sophisticated architectures
+]
