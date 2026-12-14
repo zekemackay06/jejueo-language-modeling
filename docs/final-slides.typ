@@ -76,7 +76,7 @@
     - Best model includes trigram probability, but not 4-gram
     ]    ,
     [
-      #image("../src/plots/tokenizer_plot.png")
+      #image("../src/plots/interpolation_plot.png")
     ]
   )
 ]

@@ -10,6 +10,9 @@ from tokenizer import BPETokenizer, WordTokenizer, WordTokenizerRare
 if __name__ == "__main__":
     print("--- Tokenizer testing ---")
     print("Loading data")
+
+    os.chdir("src")
+
     train, test, dev = load_data.load()
 
     MAX_N = 5

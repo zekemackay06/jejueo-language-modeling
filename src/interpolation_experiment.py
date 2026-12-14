@@ -12,6 +12,7 @@ if __name__ == "__main__":
     MAX_N = 4
     COEF_OPTS = [i * 0.1 for i in range(10)]
     SMOOTHING_COEFS = [0.1, 0.01, 0.001, 0.001, 0.001]
+    os.chdir("src")
 
     print("Loading data")
     train, test, dev = load_data.load()
@@ -52,3 +53,9 @@ if __name__ == "__main__":
                 row += f"{i:.1f},"
             row += f"{pp:.2f}\n"
             f.write(row)
+
+    with open(path.join("results", "interpolation_results_scatter.csv"), "w") as f:
+        f.write("n,coef,perplexity\n")
+        for coef, pp in coef_results.items():
+            for n, c in enumerate(coef, 1):
+                f.write(f"{n},{c},{pp}\n")

@@ -56,6 +56,9 @@ def scatter_coef(coef):
 if __name__ == "__main__":
     print("--- Laplace smoothing testing ---")
     print("Loading data")
+
+    os.chdir("src")
+
     train, dev, test = load_data.load()
     MAX_N = 5
     with open(path.join("models", "je_8000.pkl"), "rb") as f:

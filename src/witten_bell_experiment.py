@@ -11,6 +11,8 @@ if __name__ == "__main__":
     MAX_N = 5
     SMOOTHING_COEFS = [0.1, 0.01, 0.001, 0.001, 0.001]
 
+    os.chdir("src")
+
     print("Loading data")
     train, test, dev = load_data.load()
 

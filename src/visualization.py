@@ -41,8 +41,29 @@ if __name__ == "__main__":
         plt.title("Smoothing Coefficient versus Perplexity for N-Gram")
         plt.savefig(path.join("plots", "smoothing_plot.png"))
 
-    with open(path.join("results", "interpolation_results.csv"), "r") as f:
-        interpolation_df = pd.read_csv(f)
+    if path.exists(path.join("results", "interpolation_results_scatter.csv")):
+        with open(path.join("results", "interpolation_results_scatter.csv"), "r") as f:
+            interpolation_df = pd.read_csv(f, dtype={"n": str})
+        colors = ["#440154", "#31688e", "#35b779", "#fde725"]
+
+        ax = interpolation_df.plot.scatter(x="coef", y="perplexity", c="n")
+
+        for i in ["1", "2", "3", "4"]:
+            z = np.polyfit(
+                interpolation_df[interpolation_df["n"] == i]["coef"],
+                interpolation_df[interpolation_df["n"] == i]["perplexity"],
+                1,
+            )
+            p = np.poly1d(z)
+            plt.plot(
+                interpolation_df["coef"],
+                p(interpolation_df["coef"]),
+                color=colors[int(i) - 1],
+                alpha=0.5,
+            )
+        plt.xlabel("Coefficient")
+        plt.title("Interpolation Coefficient versus Perplexity for N-Gram")
+        plt.savefig(path.join("plots", "interpolation_plot.png"))
 
     if path.exists(path.join("results", "witten_bell_results.csv")):
         with open(path.join("results", "witten_bell_results.csv"), "r") as f:
