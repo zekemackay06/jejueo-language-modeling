@@ -30,12 +30,8 @@ if __name__ == "__main__":
         results.append(opt_pp)
 
     with open(path.join("results", "tokenizer_results.csv"), "w") as f:
-        title_row = "Tokenizer,"
-        for i in range(1, MAX_N + 1):
-            title_row += f"{i}-gram,"
-        f.write(title_row + "\n")
-        for opt, res in zip(tokenizer_opts, results):
-            row = opt.__name__ + ","
-            for r in res:
-                row += f"{r:.2f},"
-            f.write(row + "\n")
+        f.write("model,bpe,word,rareword\n")
+        for n in range(1, MAX_N + 1):
+            f.write(
+                f"{n}gram,{round(results[0][n - 1])},{round(results[1][n - 1])},{round(results[2][n - 1])}\n"
+            )

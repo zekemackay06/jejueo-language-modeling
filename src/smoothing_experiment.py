@@ -42,6 +42,16 @@ def full_smoothing_test(
     return opt_pps, pps
 
 
+def scatter_coef(coef):
+    """
+    Helper function to create data for scatter plot.
+    """
+    if coef == 0:
+        return 0
+    else:
+        return round(-9 - (10**coef))
+
+
 if __name__ == "__main__":
     print("--- Laplace smoothing testing ---")
     print("Loading data")
@@ -63,3 +73,9 @@ if __name__ == "__main__":
                 row += "0,"
             row += f"{pp:.2f}\n"
             f.write(row)
+
+    with open(path.join("results", "smoothing_results_scatter.csv"), "w") as f:
+        f.write("n,coef,perplexity\n")
+        for coef, pp in pps.items():
+            for n, c in enumerate(coef, 1):
+                f.write(f"{n},{scatter_coef(c)},{round(pp)}\n")
