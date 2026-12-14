@@ -7,6 +7,7 @@ from tokenizer import BPETokenizer, WordTokenizer, WordTokenizerRare
 
 
 if __name__ == "__main__":
+    print("--- Tokenizer testing ---")
     print("Loading data")
     train, test, dev = load_data.load()
 
