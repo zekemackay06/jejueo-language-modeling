@@ -49,7 +49,7 @@ def scatter_coef(coef):
     if coef == 0:
         return 0
     else:
-        return round(-9 - (10**coef))
+        return round(np.log10(coef) + 9)
 
 
 if __name__ == "__main__":

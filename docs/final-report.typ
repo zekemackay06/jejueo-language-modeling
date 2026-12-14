@@ -38,9 +38,15 @@ From 2014-2018, the Center for Jeju Studies interviewed native Jejueo speakers, 
 
 This project implements N-Gram models of Jejueo text. It runs five experiments of N-Gram language model specifications to improve language model performance in Jejueo. Performance is measured by the perplexity metric as is standard for language modeling tasks. No performance-based evaluations were done on the data due to a lack of available resources (e.g. machine translation, question-answer datasets) and the simplicity of N-Gram models.
 
-= Experiment Results
+= Results
 
-All models were trained on the train split of JIT (160,000 sentences). Perplexity evaluations and parameter fine-tuning were done on the dev split (5,000 sentences). Models from 1-gram to 5-gram are evaluated, though many sentences in the data are less than five tokens long.
+All models were trained on the train split of JIT (160,000 sentences). Perplexity evaluations and parameter fine-tuning were done on the dev split (5,000 sentences). 
+
+== Context Sizes
+
+Models were tested from n=1 (Unigram) to n=5 (5-Gram). Across the experiments, bigram models performed best, followed by trigram, unigram, 4-gram, then 5-gram. This may be attributable to multiple factors:
+- JIT contains a high density of very short (often one-word) sentences. This quirk of the dataset may have made models with more context less useful since they were given a much smaller set of data than models with less context.
+- The problem of sparsity grows multiplicatively with context size. With 8,000 tokens, there are 64 million possible bigrams and more than 10^19 possible 5-grams. The overwhelming majority of these never occur. Techniques like Laplace smoothing do not help this issue for large n. These models assign most of the probability mass to unseen tokens.
 
 == Tokenization Algorithms
 
@@ -65,16 +71,71 @@ caption: [Tokenization Algorithm Perplexities]
 )
 
 BPE performs substantially better than either word tokenization method. One reason for this may be that Jejueo is an agglutinative language, where a series of distinct affixes is added to most words. As such, most words appearing in text are very rare. BPE, which splits most words into multiple tokens, more closely matches the morphological structure of Jejueo.
+
+Notably, this implementation of BPE handles unseen tokens poorly, since its base models assign no probability mass to unknown tokens in training. As such, small smoothing coefficients are required for all future results.
+
 == Laplace Smoothing Coefficients
+
+Laplace (or add-k) smoothing is a method which assigns a low, non-zero probability to unseen tokens in the dataset. It estimates that each unseen n-gram appears k times. This experiment tests for the most effective value of k, ranging from 10^-8 to 10. The following is the most effective smoothing coefficient for each n-gram model:
+
+#figure(
+  table(
+    columns: (auto, auto, auto),
+    [*Model*], [*Optimal k Value*], [*Perplexity*],
+    [Unigram], [0.1], [750],
+    [Bigram], [0.01], [148],
+    [Trigram], [0.001], [538],
+    [4-Gram], [0.001], [2115],
+    [5-Gram], [0.001], [3791]
+  ),
+  caption: [Laplace Smoothing Optimal Perplexities]
+)
+
+As models get larger, the optimal Laplace smoothing coefficient tends to decrease. This is reasonable, as, for larger models, Laplace smoothing requires assigning a larger proportion of probability mass to unseen results. Models perform best by assigning low, non-zero probability mass to unseen results.
 
 == Linear Interpolation Coefficients
 
+Linear Interpolation estimates the probability of a result as the weighted average of its probability under multiple N-Gram models. For example, it may return a bigram probability that is slightly skewed towards the unigram and trigram probabilities. The best-performing Linear Interpolation coefficients for each N-Gram model is as follows:
+
+#figure(
+  table(
+    columns: (auto, auto, auto),
+    [*Model*], [*Coefficients (Unigram, Bigram, ...)*], [*Perplexity*],
+    [Unigram], [(1)], [750],
+    [Bigram], [(0.1, 0.9)], [137],
+    [Trigram], [(0.1, 0.7, 0.2)], [119],
+    [4-Gram], [(0.1, 0.6, 0.2, 0.1)], [121]
+  ),
+  caption: [Linear Interpolation Optimal Perplexities]
+)
+
+Coefficient options were limited to multiples of 0.1, as using more specific options vastly increases the number of possible models to be tested. Again, the best models place a high weight on bigram probability. Notably, though, the best-performing model across all experiments was the linear interpolation with 10% unigram, 70% bigram, and 20% trigram. However, no interpolated model including 4-gram probability performed better than the best Trigram interpolated model.
+
 == Witten-Bell Discounting
 
-== ????
+Witten-Bell Discounting is a method similar to Laplace Smoothing to address the issue of sparsity in large n-grams. To avoid the problem of assigning too much probability mass to unseen tokens, it estimates the total probability mass of all unseen tokens, and estimates the probability of each unseen token as an equal portion of that mass. 
+
+#figure(
+  table(
+    columns: (auto, auto, auto),
+    [*Model*], [*Base Perplexity*], [*Witten-Bell Perplexity*],
+    [Unigram], [*737*], [739],
+    [Bigram], [144], [*137*],
+    [Trigram], [511], [*413*],
+    [4-Gram], [2032], [*1935*],
+    [5-Gram], [3770], [*3678*]
+  ),
+  caption: [Base Model versus Witten-Bell Model Perplexities]
+)
+
+Witten-Bell Discounting provides an improvement in perplexity, especially among models with more context. It does not improve the performance of the Unigram model, as that model does not suffer from sparsity issues. However, as models get larger, the performance gains attributable to Witten-Bell Discounting become larger.
+
+= Future Direction
+
+In addition to the techniques tested in these experiments, more improvements can be made to N-Gram language models, including skip-gram modeling and Good-Turing discounting. However, N-Gram models as a whole are severely limited in performance. They are useful statistical tools, but cannot be used for most practical linguistic tasks (e.g. answering questions or verifying syntax). Future practical language models in Jejueo would have to use the Transformer architecture seen in modern LLMs. Alternatively, an existing open-weight LLM could be fine-tuned with Jejueo text to improve LLM resources in Jejueo.
 
 = LLM Usage
-Microsoft Copilot was used sparingly during this project solely to aid with my various struggles with Git. This report and all code was written with absolutely no assistance from any LLMs.
+Microsoft Copilot was used sparingly during this project solely to aid with my various struggles with Git. This report and all code was written with no assistance from any LLMs.
 
 // Uncomment this to include your bibliography:
 #add-bib-resource(read("references.bib"))

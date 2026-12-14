@@ -24,13 +24,15 @@ if __name__ == "__main__":
 
     perplexities = []
     for n, model in enumerate(models, 1):
+        print(f"Testing {n}-gram base model")
         model.smoothing_coef = SMOOTHING_COEFS
         pp_0 = model.perplexity(dev)
+        print(f"Testing {n}-gram discounted model")
         model.witten_bell = True
         pp_1 = model.perplexity(dev)
         perplexities.append([pp_0, pp_1])
 
     with open(path.join("results", "witten_bell_results.csv"), "w") as f:
-        f.write("n,base_perplexity,w_b_perplexity\n")
+        f.write("Model,Base,Witten-Bell\n")
         for n, (pp_0, pp_1) in enumerate(perplexities, 1):
-            f.write(f"{n},{pp_0:.2f},{pp_1:.2f}\n")
+            f.write(f"{n}gram,{pp_0:.2f},{pp_1:.2f}\n")

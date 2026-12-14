@@ -48,5 +48,4 @@
       #image("../src/plots/tokenizer_plot.png")
     ]
   )
-  
 ]

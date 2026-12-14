@@ -19,3 +19,12 @@ if __name__ == "__main__":
 
     with open(path.join("results", "interpolation_results.csv"), "r") as f:
         interpolation_df = pd.read_csv(f)
+
+    with open(path.join("results", "witten_bell_results.csv"), "r") as f:
+        w_b_df = pd.read_csv(f)
+
+    ax = w_b_df.plot(x="Model", y=["Base", "Witten-Bell"], kind="bar", rot=0)
+    plt.xlabel("N-Gram Model")
+    plt.ylabel("Perplexity")
+    plt.title("Performance of Witten-Bell Discounting")
+    plt.savefig(path.join("plots", "wb_plot.png"))

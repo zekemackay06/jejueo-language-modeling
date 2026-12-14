@@ -19,7 +19,7 @@ class NGram:
         else:
             self.interpolation_coef = [0] * self.n
         self.witten_bell = witten_bell
-        self.bell_prior = {}
+        self.bell_prior = defaultdict(set)
 
     def train(self, text):
         """
@@ -42,32 +42,25 @@ class NGram:
                     self.context_counts[i][
                         tuple(sent_tk[context_start_idx:tk_idx])
                     ] += 1
+                    self.bell_prior[tuple(sent_tk[context_start_idx:tk_idx])].add(
+                        sent_tk[tk_idx]
+                    )
 
     def prob(self, result):
         """
         Calculates probability of result given context.
         """
         if self.witten_bell:
-            if len(result) == 1:
-                t = len(self.n_gram_counts[0])
-            elif tuple(result[:-1]) in self.bell_prior:
-                t = self.bell_prior[tuple(result[:-1])]
-            else:
-                t = len(
-                    [
-                        n_gram
-                        for n_gram in self.n_gram_counts[len(result) - 1]
-                        if n_gram[:-1] == tuple(result[:-1])
-                    ]
-                )
-                self.bell_prior[tuple(result[:-1])] = t
+            t = len(self.bell_prior[tuple(result[:-1])])
             n = self.context_counts[len(result) - 1][tuple(result[:-1])]
-            if tuple(result) in self.n_gram_counts[len(result) - 1]:
+            if self.n_gram_counts[len(result) - 1][tuple(result)] > 0:
                 return self.n_gram_counts[len(result) - 1][tuple(result)] / (n + t)
             else:
-                z = self.tokenizer.vocab_size - self.bell_prior[tuple(result[:-1])]
-                # print("unseen", z, n, t, t / (z * n + t))
-                return t / (z * (n + t))
+                z = self.tokenizer.vocab_size - len(self.bell_prior[tuple(result[:-1])])
+                if t == 0:
+                    return 1 / z
+                else:
+                    return t / (z * (n + t))
 
         # Models where smoothing is used
         elif set(self.interpolation_coef) == {0}:
@@ -82,7 +75,7 @@ class NGram:
 
     def smooth_prob(self, result):
         """
-        Sub-method of prob
+        Sub-method of prob for smoothed models
         """
         # print(
         #     result,
