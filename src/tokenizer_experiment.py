@@ -2,7 +2,7 @@ from os import path
 import pickle
 
 import load_data
-from smoothing_test import full_smoothing_test
+from smoothing_experiment import full_smoothing_test
 from tokenizer import BPETokenizer, WordTokenizer, WordTokenizerRare
 
 

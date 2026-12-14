@@ -19,8 +19,7 @@ class NGram:
         else:
             self.interpolation_coef = [0] * self.n
         self.witten_bell = witten_bell
-        if self.witten_bell:
-            self.bell_t = {}
+        self.bell_prior = {}
 
     def train(self, text):
         """
@@ -49,8 +48,10 @@ class NGram:
         Calculates probability of result given context.
         """
         if self.witten_bell:
-            if tuple(result[:-1]) in self.bell_t:
-                t = self.bell_t[tuple(result[:-1])]
+            if len(result) == 1:
+                t = len(self.n_gram_counts[0])
+            elif tuple(result[:-1]) in self.bell_prior:
+                t = self.bell_prior[tuple(result[:-1])]
             else:
                 t = len(
                     [
@@ -59,14 +60,23 @@ class NGram:
                         if n_gram[:-1] == tuple(result[:-1])
                     ]
                 )
-                self.bell_t[tuple(result[:-1])] = t
+                self.bell_prior[tuple(result[:-1])] = t
             n = self.context_counts[len(result) - 1][tuple(result[:-1])]
-            smoothing = n / (n + t)
             if tuple(result) in self.n_gram_counts[len(result) - 1]:
-                return self.n_gram_counts[len(result) - 1][tuple(result)] * smoothing
+                # print(
+                #     "seen",
+                #     n,
+                #     t,
+                #     self.n_gram_counts[len(result) - 1][tuple(result)],
+                #     self.n_gram_counts[len(result) - 1][tuple(result)] / (n + t),
+                # )
+                return self.n_gram_counts[len(result) - 1][tuple(result)] / (n + t)
             else:
-                return t * smoothing / (self.tokenizer.vocab_size - t)
-        # Models where interpolation is not used
+                z = self.tokenizer.vocab_size - self.bell_prior[tuple(result[:-1])]
+                # print("unseen", z, n, t, t / (z * n + t))
+                return t / (z * (n + t))
+
+        # Models where smoothing is used
         elif set(self.interpolation_coef) == {0}:
             return self.smooth_prob(result)
         # Models where interpolation is used

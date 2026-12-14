@@ -8,7 +8,7 @@ import load_data
 
 if __name__ == "__main__":
     print("--- Linear Interpolation Test ---")
-    MAX_N = 5
+    MAX_N = 4
     COEF_OPTS = [i * 0.1 for i in range(10)]
     SMOOTHING_COEFS = [0.1, 0.01, 0.001, 0.001, 0.001]
 
@@ -36,8 +36,6 @@ if __name__ == "__main__":
         model.interpolation_coef = coefs
         pp = model.perplexity(dev)
         coef_results[tuple(coefs)] = pp
-        print(coefs, pp)
-    print(coef_results)
 
     with open(path.join("results", "interpolation_results.csv"), "w") as f:
         title_row = ""
