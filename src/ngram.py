@@ -63,13 +63,6 @@ class NGram:
                 self.bell_prior[tuple(result[:-1])] = t
             n = self.context_counts[len(result) - 1][tuple(result[:-1])]
             if tuple(result) in self.n_gram_counts[len(result) - 1]:
-                # print(
-                #     "seen",
-                #     n,
-                #     t,
-                #     self.n_gram_counts[len(result) - 1][tuple(result)],
-                #     self.n_gram_counts[len(result) - 1][tuple(result)] / (n + t),
-                # )
                 return self.n_gram_counts[len(result) - 1][tuple(result)] / (n + t)
             else:
                 z = self.tokenizer.vocab_size - self.bell_prior[tuple(result[:-1])]
@@ -109,7 +102,6 @@ class NGram:
         """
         Calculates model perplexity on data.
         """
-        self.bell_t = {}
         log_ps = []
         for sent in text.splitlines():
             sent_tk = self.tokenizer.encode(sent)
